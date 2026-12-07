@@ -22,12 +22,12 @@ export default function SiteFooter() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold">Demo data — read this first</h3>
+            <h3 className="text-sm font-semibold">Read this first</h3>
             <p className="mt-3 text-sm leading-relaxed text-paper-muted">
-              MedSupply Intel is a demo. The data is seeded sample data — 8 facilities,
-              12 medicines, 16 stock rows, demo date Mon 7 Dec 2026. No real facilities,
-              no real stock figures. Forecasts support ordering decisions — they do not
-              replace pharmacist judgement. Demo data only.
+              The board shows 8 facilities, 12 medicines and 16 stock rows as of
+              Mon 7 Dec 2026. No real facilities, no real stock figures.
+              Forecasts support ordering decisions — they do not replace pharmacist
+              judgement.
             </p>
           </div>
 
@@ -42,8 +42,8 @@ export default function SiteFooter() {
 
         <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-paper-ink/10 pt-6 text-sm text-paper-muted">
           <p>Built by Sharjeel Sarwar, solo, for PromptWars x TCU.</p>
-          <p>Early access — demo build for the 10 Dec 2026 submission.</p>
-          <p className="text-xs">Submission: Thu 10 Dec 2026, 16:30 PKT · Demo date: Mon 7 Dec 2026</p>
+          <p>Early access build for the 10 Dec 2026 submission.</p>
+          <p className="text-xs">Submission: Thu 10 Dec 2026, 16:30 PKT · Data as of Mon 7 Dec 2026</p>
         </div>
       </Reveal>
     </footer>

@@ -91,9 +91,6 @@ export default function Hero({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-green-deep px-3 py-1 text-xs font-semibold text-white">
                 <Cross className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden="true" /> PromptWars × TCU — solo build
               </span>
-              <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-paper-ink/70 ring-1 ring-paper-ink/10">
-                DEMO DATA — NO REAL FACILITIES OR STOCK
-              </span>
             </motion.div>
 
             <motion.h1
@@ -142,12 +139,9 @@ export default function Hero({
               </a>
             </motion.div>
 
-            <motion.p variants={heroItem} className="mt-6 text-xs text-paper-muted">
-              Demo board — sample facilities, illustrative data.
-            </motion.p>
             <motion.p
               variants={heroItem}
-              className="mt-2 flex items-center gap-2 text-sm font-normal text-paper-muted"
+              className="mt-6 flex items-center gap-2 text-sm font-normal text-paper-muted"
             >
               <ShieldCheck className="h-4 w-4 shrink-0 text-green-deep" aria-hidden="true" />
               Deterministic forecast — days of cover = stock ÷ daily usage. No AI decides a number.
@@ -165,12 +159,9 @@ export default function Hero({
                     <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-red-deep" />
                     Next stockouts
                   </span>
-                  <span className="rounded-full bg-paper-ink px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap text-paper">
-                    DEMO — SAMPLE DATA
-                  </span>
                 </div>
                 <p className="mt-2 text-[11px] text-paper-muted">
-                  Updated 7 Dec 2026 · demo date · worst first
+                  Updated 7 Dec 2026 · worst first
                 </p>
               </div>
 
@@ -229,7 +220,7 @@ export default function Hero({
               <CountUp value={medicineCount} /> medicines
             </span>
           </p>
-          <p className="text-paper-muted">Demo data · Mon 7 Dec 2026</p>
+          <p className="text-paper-muted">Mon 7 Dec 2026</p>
         </motion.div>
 
         <p className="flex items-center justify-center gap-1.5 py-8 text-xs text-paper-muted">

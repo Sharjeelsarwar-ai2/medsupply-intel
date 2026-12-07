@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Bot,
+  ChevronDown,
   Inbox,
   KeyRound,
   Loader2,
@@ -41,8 +42,9 @@ import {
   type TraceStep,
 } from "../lib/agents/crew";
 import { GEMINI_ENV_VAR, getGeminiModel, hasGeminiKey } from "../lib/agents/gemini";
+import { fallbackSimpleWords, simpleWordsLines } from "../lib/agents/simple-words";
 import { createAgentTools } from "../lib/agents/tools";
-import { Reveal, staggerChild, staggerParent } from "./motion";
+import { EASE, Reveal, staggerChild, staggerParent } from "./motion";
 
 const AGENT_ICONS: Record<AgentId, LucideIcon> = {
   intake: Inbox,
@@ -104,9 +106,109 @@ function TraceView({ steps }: { steps: TraceStep[] }) {
   );
 }
 
-/** Run-state pill: one glance tells whether the agent ran. The running
-    state uses a real spinner (the agent is genuinely working), never a
-    decorative pulse on static text. */
+/** The model writes its answer with markdown emphasis (**bold**,
+    *italic*). The folded trace keeps the raw text; the visible
+    conclusion renders as plain language, markers stripped. */
+const plainAnswer = (text: string) =>
+  text
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/(^|[^*])\*([^*]+)\*/g, "$1$2");
+
+/** After a run: the agent's conclusion in plain language stays
+    visible on the card, with an "In simple words" panel that explains
+    what the agent found or decided — built deterministically from the
+    structured tool results (or, when there is nothing structured to
+    explain, a one-line restatement of the answer). The technical steps
+    (reasoning, tool calls, tool results) live behind a fold —
+    collapsed by default, one tap to inspect the real run. The trace
+    itself is unchanged. */
+function AgentResultView({
+  result,
+  agentId,
+  asOf,
+  panelId,
+  open,
+  onToggle,
+}: {
+  result: AgentRunResult;
+  agentId: AgentId;
+  asOf: Date;
+  panelId: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const answer = result.trace.find((s) => s.kind === "answer");
+  const technical = result.trace.filter((s) => s.kind !== "answer");
+  const explained = simpleWordsLines(agentId, result, asOf);
+  const simple =
+    explained.length > 0
+      ? explained
+      : answer
+        ? [fallbackSimpleWords(answer.text)]
+        : [];
+  return (
+    <div className="mt-5 border-t border-paper-ink/10 pt-5">
+      {answer && (
+        <div>
+          <span
+            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${TRACE_LABEL.answer}`}
+          >
+            Answer
+          </span>
+          <p className="mt-1.5 text-[13px] leading-relaxed font-semibold break-words text-paper-ink">
+            {plainAnswer(answer.text)}
+          </p>
+        </div>
+      )}
+      {simple.length > 0 && (
+        <div className="mt-4 rounded-2xl bg-parrot/10 px-4 py-3.5 ring-1 ring-parrot/25">
+          <span className="inline-flex rounded-full bg-green-deep px-2 py-0.5 text-[11px] font-semibold text-white">
+            In simple words
+          </span>
+          <div className="mt-2 space-y-1.5">
+            {simple.map((line, i) => (
+              <p key={i} className="text-[13px] leading-relaxed text-paper-ink">
+                {line}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+      {technical.length > 0 && (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            aria-controls={panelId}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl border border-paper-ink/15 bg-white px-4 py-3 text-left text-sm font-semibold text-paper-ink shadow-sm transition-colors hover:border-green-deep/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-deep"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              Technical trace
+              <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[11px] font-semibold text-paper-muted ring-1 ring-paper-ink/10 tabular-nums">
+                {technical.length} steps
+              </span>
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-green-deep transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+          {open && (
+            <motion.div
+              id={panelId}
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: EASE }}
+            >
+              <TraceView steps={technical} />
+            </motion.div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 function StatusPill({
   status,
   keyPresent,
@@ -131,7 +233,7 @@ function StatusPill({
   if (status === "done")
     return (
       <span className="inline-flex items-center rounded-full bg-green-deep/10 px-2.5 py-1 text-[11px] font-semibold text-green-deep ring-1 ring-green-deep/30">
-        Ran — trace below is the real run
+        Ran — see technical trace
       </span>
     );
   if (status === "error")
@@ -166,6 +268,15 @@ export default function Agents({ forecasts, asOf }: { forecasts: Forecast[]; asO
     purchase: EMPTY_STATE,
     coordinator: EMPTY_STATE,
   });
+  /** Technical-trace fold per card — collapsed by default. */
+  const [traceOpen, setTraceOpen] = useState<Record<AgentId, boolean>>({
+    intake: false,
+    matcher: false,
+    purchase: false,
+    coordinator: false,
+  });
+  const toggleTrace = (id: AgentId) =>
+    setTraceOpen((o) => ({ ...o, [id]: !o[id] }));
   const [intakeText, setIntakeText] = useState(
     "Amoxicillin finished at Gojra, 40 patients a day, can Faisalabad send some?",
   );
@@ -229,7 +340,7 @@ export default function Agents({ forecasts, asOf }: { forecasts: Forecast[]; asO
               The agent crew, <span className="text-green-deep">doing the work.</span>
             </>
           }
-          sub="Four real LangChain agents on Gemini, each with tools bound to the deterministic forecast. The trace under each card is the agent's actual run — its reasoning, its tool calls, the tool results. The forecast stays deterministic; the agents do the reasoning and the language."
+          sub="Four real LangChain agents on Gemini, each with tools bound to the deterministic forecast. Each card shows the agent's conclusion in plain language, with an “In simple words” panel explaining what it found or decided; the full technical trace — reasoning, tool calls, tool results — sits behind a fold on the card, collapsed until you open it. The forecast stays deterministic; the agents do the reasoning and the language."
         />
 
         {/* Honest needs-key state — no key, no run, no invented output. */}
@@ -359,7 +470,16 @@ export default function Agents({ forecasts, asOf }: { forecasts: Forecast[]; asO
                   </div>
                 )}
 
-                {s.status === "done" && s.result && <TraceView steps={s.result.trace} />}
+                {s.status === "done" && s.result && (
+                  <AgentResultView
+                    result={s.result}
+                    agentId={id}
+                    asOf={asOf}
+                    panelId={`trace-panel-${id}`}
+                    open={traceOpen[id]}
+                    onToggle={() => toggleTrace(id)}
+                  />
+                )}
                 {s.status === "error" && (
                   <p className="mt-5 border-t border-paper-ink/10 pt-4 text-[13px] leading-relaxed text-red-deep">
                     Run failed — no trace to show. Error: {s.error}
@@ -376,7 +496,7 @@ export default function Agents({ forecasts, asOf }: { forecasts: Forecast[]; asO
         </motion.div>
 
         <p className="mt-8 text-xs leading-relaxed text-paper-muted">
-          Demo data — sample facilities, illustrative figures. The forecast is deterministic
+          The forecast is deterministic
           (days of cover = stock ÷ daily usage); only the agents&apos; reasoning is Gemini.
           Critical rows on the board:{" "}
           {critical

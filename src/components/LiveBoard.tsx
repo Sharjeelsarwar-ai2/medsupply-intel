@@ -158,7 +158,7 @@ export default function LiveBoard({
               The district, <span className="text-green-deep">right now.</span>
             </>
           }
-          sub="Every row below is computed from the forecast — nothing hardcoded. Sorted worst first, so the medicine that runs out first is always on top. Demo date: Mon 7 Dec 2026."
+          sub="Every row below is computed from the forecast — nothing hardcoded. Sorted worst first, so the medicine that runs out first is always on top. Data as of Mon 7 Dec 2026."
         />
 
         {/* Counts bar — proof of restraint: red is only for tier 1.
@@ -180,9 +180,6 @@ export default function LiveBoard({
           <span className="text-paper-muted">— {forecasts.length} rows · worst first</span>
           <span className="text-[11px] font-semibold tracking-wide text-paper-muted">
             {dataSource === "firestore" ? "Stored in Firestore · sample rows" : "Built-in sample rows"}
-          </span>
-          <span className="ml-auto text-[11px] font-semibold tracking-wide text-paper-muted">
-            DEMO — SAMPLE DATA
           </span>
           </div>
         </Reveal>
