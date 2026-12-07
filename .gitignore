@@ -1,0 +1,10 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# environment — never commit keys
+.env
+.env.local
+.env.*.local

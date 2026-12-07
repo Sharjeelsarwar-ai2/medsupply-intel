@@ -1,0 +1,421 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   MEDSUPPLY INTEL — DESIGN SYSTEM (2026 modernization, 7 Dec 2026)
+   --------------------------------------------------------------------------
+   The user called the previous look dated — "like 5 to 6 years back" —
+   and he was right: flat paper + heavy mono labels + dot-grid texture +
+   flat 1px-bordered boxes + numbered editorial lists is a 2020 look.
+   What changed in this pass:
+     - DOT GRID removed entirely (the single most dated tell).
+     - MONO is now for DATA ONLY (dates, countdowns, IDs, numbers).
+       Micro-labels, kickers, captions and section meta are sans.
+     - FLAT BORDERED-EVERYTHING replaced by layered surfaces: soft
+       layered shadows, 16–20px radii, pill controls. Cards feel like
+       surfaces, not wireframes. Hairline borders only where they help.
+     - WASHED GRADIENT BANDS replaced by confident solid color blocking:
+       solid vivid light-green fields (hero, CTA), solid mint (problem,
+       agents), crisp near-white where calm (how-it-works, board, footer).
+     - NUMBERED EDITORIAL HEAVINESS reduced: board row numbers, pain
+       "01/02/03" and step "01/02/03" are gone; icon-led cards carry the
+       structure instead. The hero headline stays big and confident with
+       tighter tracking and a cleaner three-line break.
+   Kept (identity, non-negotiable):
+     - LIGHT base, vibrant green family only — deep green #276a18 +
+       parrot green #4a9624. No purple, no dark mode, no rainbow
+       gradient, no lime-neon, no pastels.
+     - All content, numbers, copy, section order, forecast engine,
+       LangChain agents, slim 56px pill side nav, DEMO labelling,
+       footer honesty note.
+     - Status is always colour + icon + text word, never colour alone.
+   Motion (polish pass, 8 Dec 2026 — the page felt static):
+     - ONE shared ease (ease-in-out [0.65, 0, 0.35, 1]), 0.5–0.8s,
+       in src/components/motion.tsx: Reveal (scroll fade-up, once),
+       stagger grids, hero kinetic mask reveal, honest count-up
+       proof strip, animated cover bars, parallaxed aurora.
+     - One motion moment per section; never everything at once.
+       No bounce, no spin, no gimmicks. Reduced motion: MotionConfig
+       reducedMotion="user" in App.tsx + the block below kills all
+       CSS motion, so the page renders in its final state.
+   Contrast (WCAG 2.1 AA, measured 7 Dec 2026, /tmp/contrast-modern.mjs):
+     green #276a18 on hero #c9e39b 4.73:1 | on mint #d8efb8 5.36:1 |
+     on agents #dcefb9 5.41:1 | on paper 6.04:1 | on white 6.64:1.
+     ink on all fields 12.66:1+. muted on all fields 5.07:1+.
+     Red #c22a1e FAILS on the vivid hero field (4.10:1) — so red text
+     never sits on a green field: the proof strip is a white card
+     (red on white 5.76:1). Amber/teal text lives only on white cards
+     (5.02:1 / 5.47:1) — never on the green fields. White on green
+     buttons 6.64:1; white on red-deep chips 5.76:1.
+   Type: ONE grotesk (Archivo) for everything, mono (IBM Plex Mono) for
+   DATA ONLY (dates, countdowns, IDs, numbers), ONE serif italic
+   (Newsreader) reserved for a single human line in the problem story.
+   Max 3 weights: 400 / 600 / 800.
+   ========================================================================== */
+
+/* shadcn theme tokens — full light theme. */
+:root {
+  --radius: 1rem;
+  --background: #f6f4ee;
+  --foreground: #131a0c;
+  --card: #ffffff;
+  --card-foreground: #131a0c;
+  --popover: #ffffff;
+  --popover-foreground: #131a0c;
+  --primary: #276a18;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e6da;
+  --secondary-foreground: #131a0c;
+  --muted: #ece9dd;
+  --muted-foreground: #525b48;
+  --accent: #e9e6da;
+  --accent-foreground: #131a0c;
+  --destructive: #c22a1e;
+  --border: #ddd8c8;
+  --input: #ddd8c8;
+  --ring: #276a18;
+  --chart-1: #276a18;
+  --chart-2: #0d9488;
+  --chart-3: #c22a1e;
+  --chart-4: #276a18;
+  --chart-5: #b45309;
+  /* Light paper tokens. */
+  --paper: #f6f4ee;
+  --paper-2: #faf9f6;
+  --paper-ink: #131a0c;
+  --paper-muted: #525b48;
+  --paper-card: #ffffff;
+  --paper-border: #ddd8c8;
+  --green-deep: #276a18;
+  --parrot: #4a9624;
+  --red-deep: #c22a1e;
+  --amber-deep: #b45309;
+  --teal-deep: #0f766e;
+  /* Solid color-block fields (2026). */
+  --field-hero: #c9e39b;
+  --field-mint: #d8efb8;
+  --field-agents: #dcefb9;
+  --field-cta: #c9e39b;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Archivo", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: "Newsreader", Georgia, serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-muted: var(--paper-muted);
+  --color-paper-card: var(--paper-card);
+  --color-paper-border: var(--paper-border);
+  --color-green-deep: var(--green-deep);
+  --color-parrot: var(--parrot);
+  --color-red-deep: var(--red-deep);
+  --color-amber-deep: var(--amber-deep);
+  --color-teal-deep: var(--teal-deep);
+  --color-field-hero: var(--field-hero);
+  --color-field-mint: var(--field-mint);
+  --color-field-agents: var(--field-agents);
+  --color-field-cta: var(--field-cta);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #f6f4ee;
+  color: #131a0c;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #276a18;
+  color: #ffffff;
+}
+
+/* --- Layered surfaces (2026): soft layered shadow, 16px radius,
+   hairline ring. Cards feel like surfaces, not wireframes. --- */
+.surface {
+  background: #ffffff;
+  border: 1px solid rgb(19 26 12 / 0.06);
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 2px rgb(19 26 12 / 0.05),
+    0 10px 30px -12px rgb(19 26 12 / 0.18);
+}
+
+.surface-hover {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+.surface-hover:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgb(19 26 12 / 0.06),
+    0 18px 40px -12px rgb(19 26 12 / 0.24);
+}
+
+/* --- Buttons (2026): pill controls, lift + shadow on hover,
+   press scale on active. One shared pattern, three sizes. --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.btn:focus-visible {
+  outline: 2px solid #276a18;
+  outline-offset: 4px;
+}
+.btn-primary {
+  background: #276a18;
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgb(39 106 24 / 0.45);
+}
+.btn-primary:hover {
+  background: #1e5313;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -6px rgb(39 106 24 / 0.5);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn-secondary {
+  background: #ffffff;
+  color: #131a0c;
+  border: 1px solid rgb(19 26 12 / 0.15);
+  box-shadow: 0 1px 2px rgb(19 26 12 / 0.05);
+}
+.btn-secondary:hover {
+  border-color: rgb(39 106 24 / 0.5);
+  background: rgb(39 106 24 / 0.04);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -8px rgb(19 26 12 / 0.2);
+}
+.btn-secondary:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+  box-shadow: none;
+}
+
+/* --- Icon tile: rounded square in a soft tint, the 2026 way to lead
+   a card (replaces bare circles and numbered markers). --- */
+.icon-tile {
+  display: flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  background: rgb(39 106 24 / 0.1);
+  color: #276a18;
+}
+.icon-tile-solid {
+  background: #276a18;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgb(39 106 24 / 0.5);
+}
+
+/* --- One motion moment: the hero glow drifts slowly on the solid
+   field, softened so the field still reads as one confident color.
+   The dots are gone; the glow is the only texture left. --- */
+.hero-glow {
+  position: absolute;
+  inset: -6%;
+  background:
+    radial-gradient(900px 600px at 88% -6%, rgb(74 150 36 / 0.28), transparent 62%),
+    radial-gradient(760px 620px at -12% 118%, rgb(39 106 24 / 0.16), transparent 62%);
+  animation: glow-drift 26s ease-in-out infinite alternate;
+}
+
+/* --- Aurora: soft blurred light shapes drifting over the hero field
+   on independent slow loops, parallaxed with scroll (Hero.tsx).
+   Transform-only, GPU-friendly. They sit behind the opaque white
+   bento panel and cards, so data is never read over moving light. --- */
+.aurora-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  pointer-events: none;
+}
+.aurora-a {
+  width: 520px;
+  height: 520px;
+  top: -12%;
+  right: 6%;
+  background: rgb(74 150 36 / 0.45);
+  animation: aurora-a 34s ease-in-out infinite alternate;
+}
+.aurora-b {
+  width: 460px;
+  height: 460px;
+  bottom: -8%;
+  left: -8%;
+  background: rgb(39 106 24 / 0.32);
+  animation: aurora-b 42s ease-in-out infinite alternate;
+}
+.aurora-c {
+  width: 300px;
+  height: 300px;
+  top: 52%;
+  left: 62%;
+  background: rgb(168 217 122 / 0.35);
+  animation: aurora-c 28s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-56px, 42px, 0) scale(1.12);
+  }
+}
+@keyframes aurora-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(48px, -36px, 0) scale(0.95);
+  }
+}
+@keyframes aurora-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(36px, -30px, 0) scale(1.15);
+  }
+}
+
+/* Small screens: the hero is ~1800px tall, so the %-positioned orbs
+   land on top of the text — orb A over the green headline line
+   (3.64:1) and orb B under the scroll cue (3.30:1), both measured
+   8 Dec 2026. On mobile the orbs move to the safe corners: A up
+   and off the top-right (its disc only grazes the opaque badge
+   chips), B to the bottom-right behind the opaque panel and proof
+   strip, clear of the scroll cue. */
+@media (max-width: 768px) {
+  .aurora-a {
+    top: -22%;
+    right: -20%;
+  }
+  .aurora-b {
+    bottom: -8%;
+    left: 70%;
+  }
+}
+
+/* --- CTA band glow: one slow light drifting on the solid CTA field. --- */
+.cta-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(640px 300px at 78% 0%, rgb(74 150 36 / 0.3), transparent 65%);
+  animation: cta-drift 30s ease-in-out infinite alternate;
+}
+@keyframes cta-drift {
+  from {
+    transform: translate3d(-2%, 0, 0);
+  }
+  to {
+    transform: translate3d(3%, 6%, 0);
+  }
+}
+
+/* --- Scroll cue: a gentle bob, barely there. --- */
+.scroll-cue {
+  animation: cue-bob 2.4s ease-in-out infinite;
+}
+@keyframes cue-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes glow-drift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, 1.5%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-1%, 2%, 0) scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  /* No motion at all under reduced-motion: the glow and aurora sit
+     still, hovers/presses lose their transforms, the scroll cue
+     stops bobbing. (Framer Motion components are handled by
+     MotionConfig reducedMotion="user" in App.tsx.) */
+  .hero-glow,
+  .aurora-a,
+  .aurora-b,
+  .aurora-c,
+  .cta-glow,
+  .scroll-cue {
+    animation: none;
+  }
+  .btn,
+  .surface-hover {
+    transition: none;
+  }
+  .btn:hover,
+  .surface-hover:hover {
+    transform: none;
+  }
+}
