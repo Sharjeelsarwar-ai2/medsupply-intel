@@ -12,6 +12,7 @@ import { rankTransfers } from "./lib/agents/logic";
 import { NEXT_STATE, type RowState } from "./components/format";
 import type { TransferTarget } from "./components/BoardRow";
 import Nav from "./components/Nav";
+import Intro from "./components/Intro";
 import SideNav from "./components/SideNav";
 import Hero from "./components/Hero";
 import Problem from "./components/Problem";
@@ -101,6 +102,10 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-paper text-paper-ink lg:pl-24">
+      {/* Animated intro — a rolling pill that splits to open the app.
+          Purely visual: the dataset load and openFDA fetch run
+          underneath it, and it unmounts after ~1.45s. */}
+      <Intro />
       <Nav />
       <SideNav />
       <main>

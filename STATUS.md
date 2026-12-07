@@ -1096,7 +1096,116 @@ numbers are untouched.
 - No agent re-runs in this pass (Gemini free tier 15 req/min) — the
   Agents section shows "Not run yet", as in the polish screenshots.
 - Screenshots: `~/workspace/goals/promptwars-medicine-supply-platform-submission/files/firestore-openfda-8-dec-desktop.png` and `firestore-openfda-8-dec-mobile.png`.
+- **Push — VERIFIED LANDED 8 Dec 2026 (~04:00 PKT):** snapshot commit
+  `a05d04c74c9c01266cf58a24098e06c2832e7186` on `main`
+  ("MedSupply Intel: Firestore database layer + live openFDA
+  real-data panel", 51 files), on top of `38886567`. Pre-push sync
+  check was clean (all 11 modified paths matched the 38886567 sync
+  base, all 9 new paths absent remotely); branch head re-checked
+  after the push. Verified on GitHub: all 7 new files present
+  (data-source.ts, firebase-config.ts, openfda.ts, OpenFdaPanel.tsx,
+  both new test files, firestore.rules, firebase.json,
+  scripts/seed-firestore.mjs), remote package.json contains
+  `"firebase": "^13.4.0"`, `.env` confirmed ABSENT. `src/assets/hero.png`
+  (13 KB, unreferenced binary) again excluded — the snapshot route is
+  text-only; it stays local (in local git commit 126102b) for a future
+  plain-git push. Sync record updated with the new commit + 51 paths.
 - Still to do: Firebase project creation + seed + rules lockdown (see
   above); Vercel deploy (dashboard import; add VITE_GEMINI_API_KEY +
   VITE_FIREBASE_* BEFORE the first build); LinkedIn post; PromptWars
+  submission (deadline Thu 10 Dec 16:30 PKT; attempt 2 in reserve).
+
+## Animated intro — rolling pill that splits (Tue 8 Dec 2026, ~04:00–04:30 PKT)
+
+Sharjeel's ask: "add animated intro when the link opens, like a rolling
+pill or medsupply logo rolls and then splits in half and app opens."
+Local prep only — no push yet at the time of writing this section; the
+agent crew, Gemini key, `.env`, forecast numbers, board, openFDA panel
+and all copy are untouched.
+
+**What it is:** on first page load a full-screen overlay (light green
+field `#dcefb9`, parrot/deep glow blobs, green family only) covers the
+app. A two-tone capsule pill — deep green `#276a18` left half, parrot
+green `#4a9624` right half, the white lucide Cross straddling the seam —
+rolls in from the left, rotating as it travels, settles in the centre
+(ground shadow fades in, `MEDSUPPLY INTEL` wordmark fades in below),
+then SPLITS: the two halves slide apart left/right and fade, the
+overlay fades with them, and the app is revealed underneath. Total
+**1,450 ms** — roll 800 ms, settle 200 ms, split 450 ms. The app,
+Firestore load and openFDA fetch all run UNDERNEATH the intro (the
+overlay is purely visual, mounted first in `App.tsx`, and unmounts
+after the split); the intro never delays data or first paint.
+
+**Files:** new `src/lib/intro.ts` (timing constants + `shouldShowIntro()`),
+new `src/components/Intro.tsx` (phase machine roll → settle → split →
+gone; `data-testid="intro-overlay"`, `data-phase` attribute), new
+`src/lib/intro.test.ts` (3 tests). `src/App.tsx`: `<Intro />` added
+first inside the root div — the only change to existing code. Uses the
+shared motion tokens (`src/components/motion.tsx`): one ease
+`[0.65, 0, 0.35, 1]`, 0.5–0.8s, no bounce/spin gimmicks. Scroll is
+locked while the intro is up, restored on exit.
+
+**Skip / reduced motion / once-only:** click or tap anywhere skips
+instantly; Escape or Enter skips too; a visible "Skip intro" button
+(autoFocus) sits bottom-centre. `prefers-reduced-motion` → NO intro at
+all, app appears immediately. Plays once per page load only; never
+re-triggers on scroll, navigation or re-render; nothing blocks "Run the
+agent crew" or any other interaction after it exits (the overlay
+unmounts).
+
+**Flaw found by own-eyes verification, fixed in this pass:** v1 started
+the pill a full viewport away (`innerWidth/2 + 140`). With the shared
+ease-in-out it spent ~60% of the roll off-screen and only rushed in at
+the end — the video frames showed an empty green field, then the pill
+suddenly centred. The roll did not read. Fixed: the pill's centre now
+starts 60px inside the left edge (mostly visible from the first frame)
+and rolls to the centre; rotation is whole turns only
+(`Math.round(distance / 226)`, 3 turns desktop / 1 turn mobile) so it
+always lands upright. Total timing unchanged at 1,450 ms.
+
+**Verification (Tue 8 Dec ~04:30 PKT, Playwright Firefox, production
+build on http://localhost:4173/):**
+- `npm run build` passes; **36 tests pass, 0 fail** (33 existing + 3 new
+  intro tests: timing constants, reduced-motion suppression, skip).
+- Click-skip: overlay gone after click, body overflow restored.
+  Reduced-motion (`reducedMotion: "reduce"`): no overlay element, hero
+  opacity 1, no stuck element. No horizontal overflow on either
+  viewport (desktop scrollW == clientW == 1440; mobile 390 == 390),
+  hero visible after exit, 0 console errors.
+- Frames read with my own eyes, desktop 1440px + mobile 390px:
+  mid-roll (desktop: pill diagonal mid-screen, rotating; mobile: pill
+  entering from the left edge), mid-split (desktop AND mobile: the two
+  halves clearly separated with a gap, each carrying half of the white
+  Cross, hero bleeding through the fading overlay), after (hero + board
+  clean, no overlay residue). The split is the real mechanism, not a
+  fade — the Cross visibly splits in two.
+- Honest caveats from the verification: (1) The sandbox video's first
+  ~2s is a blank white loading screen — Google Fonts fetches slowly
+  through the sandbox egress proxy; on a real connection the fonts
+  load fast and the intro starts at once. The intro itself runs its
+  full 1,450 ms once mounted. (2) The headless screencast delivers
+  frames coarsely, so the 0.45s split falls between video frames on
+  desktop — the desktop mid-split frame is a close-up clip of the pill
+  region taken phase-driven (see below); the mobile mid-split frame is
+  a crop of the video frame (its bottom half was a white recording
+  artefact, cropped away). (3) The desktop "roll" stills taken
+  phase-driven landed at settle, not mid-roll (the page is busy during
+  load, so the phase wait resolves late) — the mid-roll frames come
+  from the video instead. (4) The overlay-lifetime number printed by
+  the video script (333 ms desktop) is a measurement artefact: the
+  waitForSelector resolves late on the busy page, so the clock starts
+  after most of the intro has already run. The video frames and the
+  phase machine (800 + 200 + 450 ms) are the ground truth: 1,450 ms.
+- Screenshots + recording:
+  `~/workspace/goals/promptwars-medicine-supply-platform-submission/files/intro-8-dec-desktop-roll.png`,
+  `intro-8-dec-desktop-split.png` (pill-region close-up, mid-split),
+  `intro-8-dec-desktop-after.png`,
+  `intro-8-dec-desktop-reveal.png` (full-screen late-split reveal,
+  wordmark ghosting out),
+  `intro-8-dec-mobile-roll.png`, `intro-8-dec-mobile-split.png`
+  (cropped video frame, halves separated),
+  `intro-8-dec-mobile-after.png`, `intro-8-dec-recording.webm`
+  (desktop, 6.04s — includes the slow font-load preamble above) and
+  `intro-8-dec-recording-mobile.webm` (mobile, 3.84s).
+- Still to do: push (below); Vercel deploy; LinkedIn post; PromptWars
   submission (deadline Thu 10 Dec 16:30 PKT; attempt 2 in reserve).
