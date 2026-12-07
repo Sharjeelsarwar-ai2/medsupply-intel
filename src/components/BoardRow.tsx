@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowRight, ShoppingCart, Truck } from "lucide-react";
 import { motion } from "motion/react";
-import { facilityName, medicineName } from "../data/seed";
+import { facilityName, medicineName } from "../lib/data-source";
 import type { Forecast } from "../lib/forecast";
 import {
   RISK_STYLE,

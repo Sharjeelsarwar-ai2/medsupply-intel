@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowRight, EyeOff, MapPin, PackageX, TimerOff, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
-import { facilityName, medicineName } from "../data/seed";
+import { facilityName, medicineName } from "../lib/data-source";
 import type { Forecast } from "../lib/forecast";
 import { distanceBetween } from "../lib/agents/logic";
 import { coverLabel, fmtDays } from "./format";

@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// MedSupply Intel — Firestore rules (PromptWars x TCU).
+// READ-ONLY from the client: the public demo board reads the seeded
+// sample rows; nobody writes from the browser. Seeding is done once
+// from a script (see scripts/seed-firestore.mjs) while the rules are
+// temporarily opened in the console, then the rules are set back to
+// this file IMMEDIATELY. No client write is ever allowed in the end
+// state — a facility entering real stock later needs an admin/write
+// path built deliberately, not an open rule.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /facilities/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /medicines/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /stock/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // Nothing else exists in this project — deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

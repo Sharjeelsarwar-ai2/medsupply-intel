@@ -1,7 +1,12 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { ArrowDown } from "lucide-react";
-import { FACILITIES, STOCK } from "./data/seed";
+import {
+  getDataset,
+  loadDataset,
+  type Dataset,
+  type DataSource,
+} from "./lib/data-source";
 import { forecastAll } from "./lib/forecast";
 import { rankTransfers } from "./lib/agents/logic";
 import { NEXT_STATE, type RowState } from "./components/format";
@@ -12,6 +17,7 @@ import Hero from "./components/Hero";
 import Problem from "./components/Problem";
 import HowItWorks from "./components/HowItWorks";
 import LiveBoard from "./components/LiveBoard";
+import OpenFdaPanel from "./components/OpenFdaPanel";
 import SiteFooter from "./components/SiteFooter";
 import { Reveal } from "./components/motion";
 
@@ -23,7 +29,27 @@ const Agents = lazy(() => import("./components/Agents"));
 const AS_OF = new Date("2026-12-07T00:00:00");
 
 export default function App() {
-  const forecasts = useMemo(() => forecastAll(STOCK, AS_OF), []);
+  // Dataset: Firestore when configured and reachable, otherwise the
+  // built-in sample data (src/lib/data-source.ts). The board renders
+  // identically either way — only the source line in the board header
+  // changes. Loading is async, so the first paint uses the seed and
+  // re-renders with Firestore rows if they load.
+  const [dataset, setDataset] = useState<Dataset>(() => getDataset());
+  const [dataSource, setDataSource] = useState<DataSource>("seed");
+  useEffect(() => {
+    let live = true;
+    loadDataset().then(({ dataset: loaded, source }) => {
+      if (live) {
+        setDataset(loaded);
+        setDataSource(source);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const forecasts = useMemo(() => forecastAll(dataset.stock, AS_OF), [dataset]);
   const critical = forecasts.filter((f) => f.risk === "out" || f.risk === "critical");
   const expiring = forecasts.filter((f) => f.expiry === "urgent" || f.expiry === "near");
   const toOrder = forecasts.filter((f) => f.reorderQty > 0 && f.risk !== "ok");
@@ -81,8 +107,8 @@ export default function App() {
         <Hero
           criticalCount={critical.length}
           expiringCount={expiring.length}
-          facilityCount={FACILITIES.length}
-          medicineCount={new Set(STOCK.map((s) => s.medicineId)).size}
+          facilityCount={dataset.facilities.length}
+          medicineCount={new Set(dataset.stock.map((s) => s.medicineId)).size}
           topCritical={critical.slice(0, 3)}
           toOrderCount={toOrder.length}
           asOf={AS_OF}
@@ -103,6 +129,7 @@ export default function App() {
           cycleState={cycleState}
           markState={markState}
           transferFor={transferFor}
+          dataSource={dataSource}
         />
         <Suspense
           fallback={
@@ -113,6 +140,12 @@ export default function App() {
         >
           <Agents forecasts={forecasts} asOf={AS_OF} />
         </Suspense>
+
+        {/* Live U.S. drug-shortage feed — REAL data from the FDA via
+            openFDA, in its own clearly-labelled panel. It is NOT the
+            demo board: no facility stock, no Pakistan data, no numbers
+            shared with the forecast. */}
+        <OpenFdaPanel />
       </main>
 
       {/* Closing call to action — the primary button, repeated once.

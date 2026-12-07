@@ -953,4 +953,150 @@ between them (see rate limit below). No console errors on desktop.
   tool calls, tool results, reasoning, answers. Mobile stacks cleanly,
   no overflow or overlap.
 
-### Push — (filled in after the push lands)
+### Push — VERIFIED LANDED 8 Dec 2026 (~02:45 PKT)
+- Repo: https://github.com/Sharjeelsarwar-ai2/medsupply-intel (public)
+- Snapshot commit on GitHub: `3888656775831aafb63c611e5c9ef43b0e747d2e`
+  ("MedSupply Intel: PromptWars x TCU medicine-supply intelligence",
+  branch `main`, 42 files).
+- Route: plain `git push` FAILED — the sandbox has no GitHub
+  credentials (`fatal: could not read Username for
+  'https://github.com'`, `gh` not logged in). Pushed instead via the
+  GitHub connector snapshot (`github push-files`, MCP `push_files`),
+  following `references/snapshot-push.md`. The local git commit
+  `126102b` (43 files, incl. hero.png) was NOT pushed by git — its
+  content matches the snapshot except hero.png (below).
+- First attempt failed on repo initialization ("failed to initialize
+  repository: failed to get initial commit ... 409 Git Repository is
+  empty") — the provider's init created the "Initial commit"
+  `cee442a1` (empty README.md, by Sharjeel, 7 Dec 20:38 UTC) but the
+  snapshot write raced it. Re-checked: head was `cee442a1`, the 3
+  sampled paths were absent remotely, no divergence — retried, and the
+  snapshot landed on top. The empty README.md remains (unselected).
+- Verified on GitHub after the push: 2 commits (`38886567` snapshot,
+  `cee442a1` initial); STATUS.md, package.json,
+  src/lib/agents/gemini.ts (contains `gemini-3.5-flash-lite`), and
+  src/lib/agents/crew.ts all present; `.env` confirmed ABSENT
+  (get_file_contents → "does not exist").
+- hero.png NOT on GitHub: the connector snapshot is UTF-8 text only
+  and rejects binary files. `src/assets/hero.png` (13 KB) is also
+  unreferenced — nothing in src/ imports it, and the build/preview run
+  without it. It IS in the local git commit `126102b`, so a future
+  plain-git push from a machine with credentials will add it.
+  The `.env` stays local only (still needed for the Vercel deploy).
+- Sync record:
+  `~/workspace/promptwars-medsupply.muse-github-snapshot-sync.json`
+  (commit `38886567…`, 42 paths).
+- NOTE — local git history vs GitHub history differ: the local repo's
+  root commit is `126102b`; GitHub's history is `cee442a1` (initial)
+  + `38886567` (snapshot). A later plain `git push` from this checkout
+  will NOT fast-forward; clone fresh from GitHub (or force-push, only
+  with Sharjeel's say-so) instead of assuming the local branch is
+  ahead.
+- Still to do: Vercel deploy (dashboard import; add
+  `VITE_GEMINI_API_KEY` as an env var BEFORE the first build),
+  LinkedIn post, PromptWars submission (deadline Thu 10 Dec 16:30
+  PKT; attempt 2 in reserve).
+
+## Firestore database + live openFDA panel — 8 Dec 2026 (~03:00–04:00 PKT)
+
+Sharjeel's call: "I want real data" — Pakistani if available, else USA
+or other. Two things landed in one pass. The agent crew model
+(gemini-3.5-flash-lite), the Gemini key, the UI polish, and the forecast
+numbers are untouched.
+
+### Part 1 — Firestore (the database)
+
+- **Firebase project: NOT CREATED YET — blocked, needs the browser.**
+  As a subagent I cannot drive the Firebase console (no live-browser
+  access), and there is no firebase/gcloud CLI or service credential
+  in this sandbox. Everything below is built and ready for the
+  project; creation itself needs a browser-capable agent (or Sharjeel)
+  in the console under sharjeelsarwa12@gmail.com: create a NEW project
+  for MedSupply Intel only (never reuse Khoon-e-Hayat), enable
+  Firestore (production mode), register a Web app, paste its config
+  into the local `.env` as VITE_FIREBASE_* (names are in
+  `.env.example`), then run `node scripts/seed-firestore.mjs` once
+  and set the rules to `firestore.rules`. Until then the app runs on
+  the built-in sample data — the board renders identically.
+- **Code (done, tested):** `firebase@13.5.2` installed (client SDK).
+  New `src/lib/firebase-config.ts` reads VITE_FIREBASE_* (null when
+  unconfigured). New `src/lib/data-source.ts`: one dataset store —
+  `getDataset()` / `setDataset()` / `resetDataset()` /
+  `datasetSource()` — plus `loadDataset()`, which dynamically imports
+  the Firebase SDK (separate lazy chunk, verified in the build: the
+  Firestore SDK is NOT in the first-paint main chunk) and loads the
+  `facilities` / `medicines` / `stock` collections with an 8s timeout.
+  Validation is all-or-nothing: a bad row, a wrong type, or a stock
+  row pointing at an unknown facility/medicine rejects the whole load
+  and the app falls back to the seed — never a half-valid board.
+  `src/lib/forecast.ts` needed no change (it already takes stock
+  arrays). `src/lib/agents/logic.ts` and `crew.ts` now read the loaded
+  dataset (agent task id-lists are built at run time from the loaded
+  data); `facilityName`/`medicineName` in the board components read
+  the loaded dataset too. `App.tsx` loads the dataset on mount and
+  shows the source in the board header: "Built-in sample rows" now,
+  "Stored in Firestore · sample rows" once Firestore loads. The rows
+  in Firestore are the SAME seeded sample rows until a facility enters
+  real stock, so the DEMO — SAMPLE DATA labelling stays correct.
+- **Seed + rules (ready, not yet run):** `scripts/seed-firestore.mjs`
+  uploads the exact seed (8 facilities, 12 medicines, 16 stock rows),
+  idempotent, with a `--dry-run` mode. It currently exits honestly:
+  "Missing Firebase config in .env" (no project yet — expected).
+  `firestore.rules` is READ-ONLY from the client (public read, no
+  client writes); `firebase.json` points at it. End state after
+  seeding MUST be these locked rules — open rules only for the one
+  seed run, then immediately back to read-only.
+- **Env:** `.env.example` lists the six VITE_FIREBASE_* names (no
+  values). The real config goes in the local `.env` (never committed)
+  and in the Vercel dashboard BEFORE the first deploy build, alongside
+  VITE_GEMINI_API_KEY.
+
+### Part 2 — Live openFDA panel (real data)
+
+- New section `src/components/OpenFdaPanel.tsx` (after Agents, before
+  the CTA), fed by `src/lib/openfda.ts`: one fetch per page load
+  (cached) of `https://api.fda.gov/drug/shortages.json?search=status:"Current"&limit=100`
+  — free, no key. Shows 10 rows: generic name, company, therapeutic
+  category, CURRENT pill, update date. Labelled unmistakably:
+  "LIVE — REAL DATA" badge + "Source: U.S. Food & Drug Administration,
+  via openFDA · Data last updated {date}" + footer "Showing 10 of N
+  current U.S. listings · Fetched live from openFDA at page load ·
+  openFDA data is not validated for clinical use." The seeded board
+  keeps its DEMO — SAMPLE DATA labelling; the two are never confused.
+  On fetch failure the panel shows "Live shortages could not be
+  loaded" — never fake rows. Honest limit, stated in the panel copy:
+  U.S. national listings only — no facility stock, no Pakistan data.
+- **Verified live, 8 Dec 2026 (~03:40 PKT):** total current listings
+  **1,116** (1,597 across all statuses), `last_updated` **4 Dec 2026**.
+  Rows seen in the browser match the API response exactly, in order:
+  Etomidate Injection (Mylan Institutional), Sodium Acetate Injection
+  (Hospira), Methylprednisolone Acetate Injection (Sagent),
+  Furosemide Oral Solution (Hikma). Same rows on desktop and mobile.
+
+### Verification (8 Dec 2026, ~03:40 PKT)
+- `npm run build` passes (main 455 kB; Agents 1,136 kB lazy;
+  Firebase SDK in its own lazy chunk, fetched only when configured).
+- **33 tests, 33 pass, 0 fail** (`node --test` on all four test
+  files: forecast 10 + agent 15 + data-source 5 + openFDA 3). The
+  data-source tests prove the seed fallback when unconfigured, the
+  validation rejections, and that the logic functions read a swapped
+  dataset; the openFDA tests use a canned sample response (no network).
+- Served the production build locally, screenshotted with
+  Firefox/Playwright at desktop 1440px and mobile 390px, read both
+  with my own eyes: board numbers unchanged (3 critical, Gojra
+  paracetamol 675 units from Faisalabad ≈48 km, "Built-in sample
+  rows" in the counts bar), openFDA panel with real rows, no overlap,
+  no broken layout, no horizontal overflow (desktop 1440 == 1440;
+  mobile 390 == 390), 0 console errors, 0 HTTP ≥ 400 on both.
+- Fallback verified by construction: no Firebase config exists in
+  this environment, so both screenshots ARE the fallback path — the
+  board renders the full 16 rows from the seed. Live-Firestore load
+  still awaits the project creation above; re-verify the board against
+  live Firestore once seeded.
+- No agent re-runs in this pass (Gemini free tier 15 req/min) — the
+  Agents section shows "Not run yet", as in the polish screenshots.
+- Screenshots: `~/workspace/goals/promptwars-medicine-supply-platform-submission/files/firestore-openfda-8-dec-desktop.png` and `firestore-openfda-8-dec-mobile.png`.
+- Still to do: Firebase project creation + seed + rules lockdown (see
+  above); Vercel deploy (dashboard import; add VITE_GEMINI_API_KEY +
+  VITE_FIREBASE_* BEFORE the first build); LinkedIn post; PromptWars
+  submission (deadline Thu 10 Dec 16:30 PKT; attempt 2 in reserve).

@@ -26,7 +26,7 @@ import {
   type BaseMessage,
 } from "@langchain/core/messages";
 import type { StructuredTool } from "@langchain/core/tools";
-import { FACILITIES, MEDICINES } from "../../data/seed.ts";
+import { getDataset } from "../data-source.ts";
 import type { AgentToolSet } from "./tools.ts";
 
 export type AgentId = "intake" | "matcher" | "purchase" | "coordinator";
@@ -53,8 +53,21 @@ export interface AgentDef {
   toolNames: string[];
 }
 
-const FACILITY_LIST = FACILITIES.map((f) => `${f.name} (${f.id})`).join("; ");
-const MEDICINE_LIST = MEDICINES.map((m) => `${m.name} (${m.id})`).join("; ");
+// The id lists are computed from the LOADED dataset at task-build time
+// (Firestore when configured, otherwise the seed) — not once at module
+// load — so the agents are told the exact ids of the data they will
+// actually query. See src/lib/data-source.ts.
+function facilityList(): string {
+  return getDataset()
+    .facilities.map((f) => `${f.name} (${f.id})`)
+    .join("; ");
+}
+
+function medicineList(): string {
+  return getDataset()
+    .medicines.map((m) => `${m.name} (${m.id})`)
+    .join("; ");
+}
 
 const SHARED_RULES = `You work for MedSupply Intel, a demo medicine-supply
 intelligence board. All data is seeded DEMO data — sample facilities, not
@@ -214,8 +227,8 @@ export function intakeTask(text: string): string {
   return (
     `Parse this message from a facility worker into a structured stock request:\n\n` +
     `"${text}"\n\n` +
-    `Facilities in the demo dataset: ${FACILITY_LIST}.\n` +
-    `Medicines in the demo dataset: ${MEDICINE_LIST}.`
+    `Facilities in the demo dataset: ${facilityList()}.\n` +
+    `Medicines in the demo dataset: ${medicineList()}.`
   );
 }
 
@@ -228,8 +241,8 @@ export function matcherTask(critical: { facility: string; drug: string; daysLeft
     `For each one, find and rank the transfer options.\n\n` +
     `Use the exact ids from the lists below when you call transfer_planner — ` +
     `never guess an id:\n` +
-    `Facilities in the demo dataset: ${FACILITY_LIST}.\n` +
-    `Medicines in the demo dataset: ${MEDICINE_LIST}.`
+    `Facilities in the demo dataset: ${facilityList()}.\n` +
+    `Medicines in the demo dataset: ${medicineList()}.`
   );
 }
 
@@ -244,8 +257,8 @@ export function purchaseTask(
     `Draft the order for each one.\n\n` +
     `Use the exact ids from the lists below when you call order_draft — ` +
     `never guess an id:\n` +
-    `Facilities in the demo dataset: ${FACILITY_LIST}.\n` +
-    `Medicines in the demo dataset: ${MEDICINE_LIST}.`
+    `Facilities in the demo dataset: ${facilityList()}.\n` +
+    `Medicines in the demo dataset: ${medicineList()}.`
   );
 }
 
@@ -260,7 +273,7 @@ export function coordinatorTask(
     `Check each one: escalate only the ones nothing else can fix.\n\n` +
     `Use the exact ids from the lists below when you call your tools — ` +
     `never guess an id:\n` +
-    `Facilities in the demo dataset: ${FACILITY_LIST}.\n` +
-    `Medicines in the demo dataset: ${MEDICINE_LIST}.`
+    `Facilities in the demo dataset: ${facilityList()}.\n` +
+    `Medicines in the demo dataset: ${medicineList()}.`
   );
 }

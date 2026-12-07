@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Package, ShoppingCart, Siren, Truck } from "lucide-react";
-import { facilityName, medicineName } from "../data/seed";
+import { facilityName, medicineName } from "../lib/data-source";
+import type { DataSource } from "../lib/data-source";
 import type { Forecast } from "../lib/forecast";
 import { distanceBetween } from "../lib/agents/logic";
 import {
@@ -84,6 +85,7 @@ export default function LiveBoard({
   cycleState,
   markState,
   transferFor,
+  dataSource,
 }: {
   forecasts: Forecast[];
   expiring: Forecast[];
@@ -94,6 +96,8 @@ export default function LiveBoard({
   cycleState: (key: string) => void;
   markState: (key: string, state: RowState) => void;
   transferFor: (f: Forecast) => TransferTarget | null;
+  /** Where the board rows came from — Firestore when configured, else the built-in sample rows. */
+  dataSource: DataSource;
 }) {
   // Tier-1 rows grouped by facility (see GroupedTier1 above).
   const tier1ByFacility = new Map<string, Forecast[]>();
@@ -174,6 +178,9 @@ export default function LiveBoard({
             <span className="tabular-nums">{counts.healthy} healthy</span>
           </span>
           <span className="text-paper-muted">— {forecasts.length} rows · worst first</span>
+          <span className="text-[11px] font-semibold tracking-wide text-paper-muted">
+            {dataSource === "firestore" ? "Stored in Firestore · sample rows" : "Built-in sample rows"}
+          </span>
           <span className="ml-auto text-[11px] font-semibold tracking-wide text-paper-muted">
             DEMO — SAMPLE DATA
           </span>

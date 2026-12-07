@@ -4,19 +4,18 @@
 // The LangChain TOOLS in tools.ts are thin wrappers around these
 // functions; the AGENTS in crew.ts decide when to call them.
 // No function here invents a number: every figure comes from the
-// forecast or from facility coordinates in the seed data. No supplier
-// is ever named — none is on record.
+// forecast or from facility coordinates in the loaded dataset
+// (src/lib/data-source.ts — Firestore when configured, otherwise the
+// built-in seed). No supplier is ever named — none is on record.
 //
 // Run: node --test src/lib/agents/agents.test.ts
 
 import {
-  FACILITIES,
-  MEDICINES,
-  STOCK,
+  getDataset,
   facilityName,
   medicineName,
-  type Facility,
-} from "../../data/seed.ts";
+} from "../data-source.ts";
+import type { Facility } from "../../data/seed.ts";
 import {
   forecastAll,
   forecastOne,
@@ -99,19 +98,19 @@ function resolveId(
 
 /** Canonical facility id for an id, name, or guessed id — null if unknown. */
 export function resolveFacilityId(input: string): string | null {
-  return resolveId(input, FACILITIES);
+  return resolveId(input, getDataset().facilities);
 }
 
 /** Canonical medicine id for an id, name, or guessed id — null if unknown. */
 export function resolveMedicineId(input: string): string | null {
-  return resolveId(input, MEDICINES);
+  return resolveId(input, getDataset().medicines);
 }
 
 // ---------------------------------------------------------------------------
 // Pure logic (testable without LangChain, without a key)
 // ---------------------------------------------------------------------------
 
-/** Straight-line distance in km between two facilities, from seed lat/lon. */
+/** Straight-line distance in km between two facilities, from dataset lat/lon. */
 export function haversineKm(a: Facility, b: Facility): number {
   const R = 6371;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
@@ -127,8 +126,9 @@ export function haversineKm(a: Facility, b: Facility): number {
 /** Straight-line distance in km between two facilities by id.
     Null when either id is unknown. */
 export function distanceBetween(aId: string, bId: string): number | null {
-  const a = FACILITIES.find((f) => f.id === aId);
-  const b = FACILITIES.find((f) => f.id === bId);
+  const { facilities } = getDataset();
+  const a = facilities.find((f) => f.id === aId);
+  const b = facilities.find((f) => f.id === bId);
   if (!a || !b) return null;
   return haversineKm(a, b);
 }
@@ -175,7 +175,7 @@ export function forecastLookup(
   const fid = resolveFacilityId(facilityId);
   const mid = resolveMedicineId(medicineId);
   if (!fid || !mid) return null;
-  const item = STOCK.find(
+  const item = getDataset().stock.find(
     (s) => s.facilityId === fid && s.medicineId === mid,
   );
   if (!item) return null;
@@ -198,7 +198,7 @@ export function searchSurplus(medicineId: string, asOf: Date): SurplusRow[] {
   const mid = resolveMedicineId(medicineId);
   if (!mid) return [];
   return forecastAll(
-    STOCK.filter((s) => s.medicineId === mid),
+    getDataset().stock.filter((s) => s.medicineId === mid),
     asOf,
   )
     .filter((f) => f.surplusUnits > 0)
@@ -254,13 +254,14 @@ export function rankTransfers(
   if (!fid || !mid) return null;
   const shortage = forecastLookup(fid, mid, asOf);
   if (!shortage) return null;
-  const from = FACILITIES.find((f) => f.id === fid);
+  const { facilities } = getDataset();
+  const from = facilities.find((f) => f.id === fid);
   if (!from) return null;
 
   const options: TransferOption[] = searchSurplus(mid, asOf)
     .filter((s) => s.facilityId !== fid)
     .map((s) => {
-      const donor = FACILITIES.find((f) => f.id === s.facilityId)!;
+      const donor = facilities.find((f) => f.id === s.facilityId)!;
       const units = Math.min(s.surplusUnits, shortage.reorderQty);
       return {
         donorFacilityId: s.facilityId,
@@ -331,7 +332,7 @@ export function draftOrder(
   const shortage = f.shortageDate ? new Date(f.shortageDate + "T00:00:00") : null;
   // Last day to order and still make the shortage date, given lead time.
   const leadDays =
-    STOCK.find((s) => s.facilityId === fid && s.medicineId === mid)
+    getDataset().stock.find((s) => s.facilityId === fid && s.medicineId === mid)
       ?.leadTimeDays ?? 0;
   const orderByDate = shortage
     ? new Date(shortage.getTime() - leadDays * DAY_MS)
@@ -390,7 +391,7 @@ export function draftEscalation(
   if (!f) return null;
   const plan = rankTransfers(fid, mid, asOf);
   const leadDays =
-    STOCK.find((s) => s.facilityId === fid && s.medicineId === mid)
+    getDataset().stock.find((s) => s.facilityId === fid && s.medicineId === mid)
       ?.leadTimeDays ?? 0;
   const orderArrivesBy = new Date(asOf.getTime() + leadDays * DAY_MS);
   const shortage = f.shortageDate ? new Date(f.shortageDate + "T00:00:00") : null;
@@ -401,7 +402,7 @@ export function draftEscalation(
     orderInTime,
   };
   const district =
-    FACILITIES.find((fa) => fa.id === fid)?.district ?? "the district";
+    getDataset().facilities.find((fa) => fa.id === fid)?.district ?? "the district";
   const to = `District Health Office, ${district}`;
   const subject = `URGENT: ${f.medicineName} out of stock at ${f.facilityName}`;
   if ((plan?.options.length ?? 0) > 0 || orderInTime) {

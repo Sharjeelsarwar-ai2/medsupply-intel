@@ -25,7 +25,7 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import { facilityName, medicineName } from "../data/seed";
+import { facilityName, medicineName } from "../lib/data-source";
 import type { Forecast } from "../lib/forecast";
 import { coverLabel, fmtDays } from "./format";
 import { SectionHead } from "./ui";
