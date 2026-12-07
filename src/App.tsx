@@ -26,6 +26,10 @@ import { Reveal } from "./components/motion";
 // heavy agent code is a separate chunk, not in the first paint.
 const Agents = lazy(() => import("./components/Agents"));
 
+// Same for the floating support agent: the pill and its LangChain
+// agent load in their own chunk; the first paint stays light.
+const SupportAgent = lazy(() => import("./components/SupportAgent"));
+
 // Demo "today" — Mon 7 Dec 2026, the day the build starts.
 const AS_OF = new Date("2026-12-07T00:00:00");
 
@@ -169,12 +173,17 @@ export default function App() {
                 aria-hidden="true"
               />
             </a>
-            <p className="text-xs text-paper-muted">Demo board — sample facilities, illustrative data.</p>
           </div>
         </Reveal>
       </section>
 
       <SiteFooter />
+
+      {/* Floating support agent — pill in the lower-right corner, chat
+          panel docked above it. Lazy chunk, same as the agent crew. */}
+      <Suspense fallback={null}>
+        <SupportAgent asOf={AS_OF} />
+      </Suspense>
       </div>
     </MotionConfig>
   );
