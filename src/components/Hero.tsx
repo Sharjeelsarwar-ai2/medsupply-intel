@@ -78,7 +78,7 @@ export default function Hero({
         <div className="aurora-orb aurora-c" />
       </motion.div>
 
-      <div className="relative mx-auto max-w-6xl px-5 pt-14 pb-10 sm:px-8 sm:pt-20">
+      <div className="relative mx-auto max-w-6xl px-5 pt-28 pb-10 sm:px-8 sm:pt-32">
         <motion.div
           className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10"
           variants={heroGrid}

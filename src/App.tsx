@@ -105,7 +105,7 @@ export default function App() {
   // to its final state — no entrance, no count-up, no parallax.
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-paper text-paper-ink lg:pl-24">
+      <div className="min-h-screen bg-paper text-paper-ink">
       {/* Animated intro — a rolling pill that splits to open the app.
           Purely visual: the dataset load and openFDA fetch run
           underneath it, and it unmounts after ~1.45s. */}

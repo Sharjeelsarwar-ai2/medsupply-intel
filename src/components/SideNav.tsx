@@ -17,9 +17,17 @@ const ITEMS: { id: string; href: string; label: string; icon: LucideIcon }[] = [
 ];
 
 /**
- * Slim icon-only pill rail, desktop only (≥1024px).
- * Fixed to the left edge, vertically centred. Active item is the section
- * currently crossing the middle band of the viewport (IntersectionObserver).
+ * Slim icon-only pill rail, desktop only (≥1280px).
+ * Fixed to the left edge, vertically centred, floating over the page —
+ * the hero and every section run full-bleed to the viewport edge, so
+ * the rail sits on the green field (and the fields below), not in a
+ * white gutter. It only shows at xl because that is where the centred
+ * max-w-6xl content leaves a margin wide enough for it: at 1280px the
+ * text starts at 84px and the rail ends at 72px, so it never covers
+ * a headline. Below 1280px the content reaches the viewport edge and
+ * the rail would sit on top of it, so it stays hidden there.
+ * Active item is the section currently crossing the middle band of
+ * the viewport (IntersectionObserver).
  *
  * Colour (per Sharjeel, 7 Dec — "mix of green and parrot"): a smooth
  * vertical blend from deep green #276a18 at the top to parrot green
@@ -55,7 +63,7 @@ export default function SideNav() {
   return (
     <nav
       aria-label="Sections"
-      className="fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 lg:block"
+      className="fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block"
     >
       {/* The rail eases in from the left once the hero has landed.
           The motion is on the <ul>, not the <nav>: Tailwind's
